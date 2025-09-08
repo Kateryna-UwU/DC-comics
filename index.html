@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Комикс‑конспекты · v2</title>
+<style>
+:root{--bg:#0e1117;--panel:#121826;--card:#151b2c;--muted:#1b2337;--text:#e6edf3;--sub:#9fb0c3;--acc:#5aa7ff;--ok:#36d399;--danger:#ff6b7a;--border:#27344d;--shadow:rgba(0,0,0,.35)}
+[data-theme="light"]{--bg:#f6f8fb;--panel:#ffffff;--card:#ffffff;--muted:#eef2f8;--text:#0e141b;--sub:#607089;--acc:#3b82f6;--ok:#10b981;--danger:#ef4444;--border:#e5e7eb;--shadow:rgba(0,0,0,.08)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Inter,Segoe UI,Roboto,Arial}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;padding:10px 12px}
+.brand{display:flex;gap:8px;align-items:center;font-weight:800}
+.logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--acc),#9b8cff)}
+.search{flex:1;display:flex;gap:8px}
+.input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--text)}
+.btn{appearance:none;border:1px solid var(--border);background:transparent;color:var(--text);padding:10px 12px;border-radius:12px}
+.btn.primary{background:var(--acc);border-color:transparent;color:#fff}
+.btn.ghost{background:transparent}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.content{padding:12px}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:6px 2px 10px;font-weight:800}
+.cards{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:720px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1040px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 8px 28px var(--shadow)}
+.thumb{height:160px;background:var(--muted);display:flex;align-items:center;justify-content:center;color:var(--sub)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.card-body{padding:12px}
+.title{font-weight:700}
+.meta{color:var(--sub);font-size:12px;margin:4px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12px;padding:3px 8px;border:1px solid var(--border);border-radius:999px;color:var(--sub)}
+.empty{border:1px dashed var(--border);border-radius:16px;padding:18px;color:var(--sub);text-align:center}
+
+/* bottom nav */
+.nav{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px}
+.tab{padding:10px;border-radius:12px;text-align:center;color:var(--sub)}
+.tab.active{background:var(--muted);color:var(--text);font-weight:700}
+
+/* sheet (mobile-first modal) */
+.sheet{position:fixed;inset:auto 0 0 0;background:var(--panel);border-top:1px solid var(--border);border-radius:16px 16px 0 0;box-shadow:0 -12px 40px var(--shadow);transform:translateY(100%);transition:transform .25s ease;max-height:92vh;display:flex;flex-direction:column}
+.sheet.open{transform:translateY(0)}
+.sheet-header{padding:12px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;justify-content:space-between}
+.sheet-body{padding:12px;overflow:auto}
+.form{display:grid;gap:12px}
+.row{display:grid;gap:10px}
+@media(min-width:720px){.row{grid-template-columns:1fr 1fr}}
+.small{font-size:12px;color:var(--sub)}
+.kbd{font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);border-bottom-width:2px;border-radius:8px;padding:1px 6px;color:var(--sub)}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:var(--sub)}
+.grid{display:grid;gap:10px}
+
+/* tag cloud */
+.taglist{display:flex;flex-wrap:wrap;gap:8px}
+.tag-btn{padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text)}
+.tag-btn.active{background:var(--acc);border-color:transparent;color:#fff}
+
+a{color:var(--acc);text-decoration:none}
+</style>
+</head>
+<body>
+<div id="app" class="app" data-theme="dark">
+  <div class="topbar">
+    <div class="brand"><div class="logo"></div>Комикс‑конспекты</div>
+    <div class="search"><input id="search" class="input" placeholder="Поиск по главам и сериям"/></div>
+    <button id="themeBtn" class="btn" title="Тема">☾</button>
+  </div>
+
+  <main class="content">
+    <div class="section-title">
+      <div id="viewTitle">Лента</div>
+      <div class="grid" style="grid-template-columns:auto auto auto;gap:8px">
+        <button id="newSeries" class="btn primary">+ Серия</button>
+        <button id="newChapter" class="btn">+ Глава</button>
+        <button id="exportBtn" class="btn">Экспорт</button>
+        <button id="importBtn" class="btn">Импорт</button>
+      </div>
+    </div>
+    <div id="feed" class="cards"></div>
+    <div id="empty" class="empty" style="display:none">Пока пусто. Добавьте серию, затем главу.</div>
+
+    <!-- Список серий -->
+    <div id="seriesView" style="display:none">
+      <div class="section-title"><div>Серии</div></div>
+      <div id="seriesList" class="grid"></div>
+    </div>
+
+    <!-- Список тегов -->
+    <div id="tagsView" style="display:none">
+      <div class="section-title"><div>Теги</div></div>
+      <div id="tagsCloud" class="taglist" style="margin-bottom:10px"></div>
+      <div id="tagChaptersTitle" class="small" style="margin:6px 2px"></div>
+      <div id="tagCards" class="cards"></div>
+    </div>
+  </main>
+
+  <nav class="nav">
+    <div class="tab active" data-tab="feed">Лента</div>
+    <div class="tab" data-tab="series">Серии</div>
+    <div class="tab" data-tab="tags">Теги</div>
+    <div class="tab" data-tab="settings">Настройки</div>
+  </nav>
+
+  <!-- Sheet: редактор главы -->
+  <div id="sheet" class="sheet" aria-hidden="true">
+    <div class="sheet-header">
+      <div id="sheetTitle" style="font-weight:800">Новая глава</div>
+      <div class="grid" style="grid-template-columns:auto auto;gap:8px">
+        <button id="deleteChapter" class="btn danger" style="display:none">Удалить</button>
+        <button id="closeSheet" class="btn">Закрыть</button>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <div class="form">
+        <div class="row">
+          <label>Серия<br/>
+            <select id="fSeries" class="input"></select>
+          </label>
+          <label>Название/№ главы<br/>
+            <input id="fTitle" class="input" placeholder="#12 • Heist"/>
+          </label>
+        </div>
+        <div class="row">
+          <label>Дата<br/>
+            <input id="fDate" type="date" class="input"/>
+          </label>
+          <label>Ссылка (опц.)<br/>
+            <input id="fLink" class="input" placeholder="URL на главу/вики"/>
+          </label>
+        </div>
+        <label>Теги (через запятую)<br/>
+          <input id="fTags" class="input" placeholder="батмен, тим, готэм"/>
+        </label>
+        <label>Краткое содержание<br/>
+          <textarea id="fSummary" class="input" style="min-height:120px" placeholder="Кто? Что произошло?"></textarea>
+        </label>
+        <label>Изображения (URL через запятую) — или нажмите ниже, чтобы выбрать с устройства<br/>
+          <input id="fImages" class="input" placeholder="https://… , https://…"/>
+        </label>
+        <div>
+          <div id="drop" class="empty" style="text-align:left">Нажмите или перетащите сюда изображения (png/jpg/webp). Сохраняются локально (Base64).</div>
+          <input id="filePicker" type="file" accept="image/*" multiple style="display:none"/>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button id="saveChapter" class="btn primary">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s=>document.querySelector(s); const $$ = s=>Array.from(document.querySelectorAll(s));
+const uid = ()=> 'id_'+Math.random().toString(36).slice(2,10);
+const storeKey = 'comicsDataV2';
+const app = { data:{ series:{}, chapters:{}, order:{ series:[], bySeries:{}, byTag:{} } }, theme: localStorage.getItem('theme')||'dark', filter:'', editId:null, tab:'feed' };
+
+function save(){ localStorage.setItem(storeKey, JSON.stringify(app.data)); }
+function load(){ try{ const raw=localStorage.getItem(storeKey); if(raw) app.data = JSON.parse(raw); }catch(e){ console.warn(e); }
+  document.getElementById('app').setAttribute('data-theme', app.theme);
+}
+
+function ensureOrders(){ const sids = Object.keys(app.data.series); app.data.order.series = app.data.order.series.filter(id=>sids.includes(id)); sids.forEach(id=>{ if(!app.data.order.series.includes(id)) app.data.order.series.push(id); }); }
+
+// ===== Render =====
+function render(){ renderFeed(); renderSeries(); renderTagsCloud(); }
+
+function renderFeed(){ const grid = $('#feed'); grid.innerHTML=''; const empty=$('#empty');
+  let ids=[]; // all chapters newest first
+  Object.values(app.data.order.bySeries).forEach(arr=>{ (arr||[]).forEach(id=>ids.push(id)); }); ids.sort((a,b)=> (app.data.chapters[b]?.createdAt||0)-(app.data.chapters[a]?.createdAt||0));
+  const q = app.filter.trim().toLowerCase();
+  const filtered = ids.filter(id=>{ const c=app.data.chapters[id]; if(!c) return false; const s=app.data.series[c.seriesId]; const blob = `${c.title} ${c.summary} ${s?.name||''} ${(c.tags||[]).join(' ')}`.toLowerCase(); return !q || blob.includes(q); });
+  if(filtered.length===0){ empty.style.display='block'; return; } else empty.style.display='none';
+  filtered.forEach(id=> grid.appendChild(chapterCard(id)) );
+}
+
+function chapterCard(id){ const c=app.data.chapters[id]; const s=app.data.series[c.seriesId];
+  const card=document.createElement('div'); card.className='card';
+  const th=document.createElement('div'); th.className='thumb'; if((c.images||[])[0]){ const img=new Image(); img.src=c.images[0]; img.alt=''; th.appendChild(img);} else{ th.textContent='Без изображения'; }
+  const body=document.createElement('div'); body.className='card-body';
+  const t=document.createElement('div'); t.className='title'; t.textContent=c.title||'Глава';
+  const m=document.createElement('div'); m.className='meta'; m.innerHTML=`${fmtDate(c.date)} · ${esc(s?.name||'—')} ${c.link?`· <a href="${c.link}" target="_blank" rel="noopener">Источник</a>`:''}`;
+  const sum=document.createElement('div'); sum.textContent=c.summary||'—';
+  const tags=document.createElement('div'); tags.className='tags'; (c.tags||[]).forEach(tag=>{ const el=document.createElement('button'); el.className='tag'; el.textContent='#'+tag; el.onclick=(e)=>{ e.stopPropagation(); openTab('tags'); selectTag(tag); }; tags.appendChild(el); });
+  body.appendChild(t); body.appendChild(m); body.appendChild(sum); body.appendChild(tags);
+  card.appendChild(th); card.appendChild(body); card.onclick=()=>openEditor(id);
+  return card;
+}
+
+function renderSeries(){ const wrap=$('#seriesList'); if(!wrap) return; wrap.innerHTML=''; const ids=app.data.order.series; if(ids.length===0){ wrap.innerHTML = `<div class="empty">Нет серий. Добавьте первую.</div>`; return; }
+  ids.forEach(id=>{ const s=app.data.series[id]; const div=document.createElement('div'); div.className='card'; const body=document.createElement('div'); body.className='card-body';
+    const t=document.createElement('div'); t.className='title'; t.textContent=s.name; const m=document.createElement('div'); m.className='meta'; m.textContent=`${(app.data.order.bySeries[id]||[]).length} глав`; body.appendChild(t); body.appendChild(m);
+    div.appendChild(body); div.onclick=()=>{ app.filter=s.name; $('#search').value=s.name; renderFeed(); openTab('feed'); };
+    wrap.appendChild(div);
+  });
+}
+
+function renderTagsCloud(){ const cloud=$('#tagsCloud'); if(!cloud) return; cloud.innerHTML=''; const counts = Object.entries(app.data.order.byTag||{}).map(([k,v])=>[k,(v||[]).length]).sort((a,b)=>b[1]-a[1]); if(counts.length===0){ cloud.innerHTML='<div class="empty">Пока нет тегов. Добавляйте их при создании главы.</div>'; $('#tagCards').innerHTML=''; $('#tagChaptersTitle').textContent=''; return; }
+  counts.forEach(([tag,count])=>{ const b=document.createElement('button'); b.className='tag-btn'; b.textContent = '#'+tag+` (${count})`; b.onclick=()=>selectTag(tag); cloud.appendChild(b); });
+}
+
+function selectTag(tag){ $$('#tagsCloud .tag-btn').forEach(btn=>{ btn.classList.toggle('active', btn.textContent.startsWith('#'+tag+' ')); });
+  const title=$('#tagChaptersTitle'); title.textContent='Главы с тегом #'+tag;
+  const holder=$('#tagCards'); holder.innerHTML=''; const ids=(app.data.order.byTag[tag]||[]).slice().reverse(); ids.forEach(id=> holder.appendChild(chapterCard(id)) );
+}
+
+// ===== CRUD =====
+function addSeries(name){ const id=uid(); app.data.series[id]={id,name:name?.trim()||'Без названия',createdAt:Date.now()}; app.data.order.series.push(id); app.data.order.bySeries[id]=[]; save(); render(); }
+function removeChapter(id){ const c=app.data.chapters[id]; if(!c) return; // remove from series order
+  app.data.order.bySeries[c.seriesId] = (app.data.order.bySeries[c.seriesId]||[]).filter(x=>x!==id);
+  // remove from tags
+  (c.tags||[]).forEach(tag=>{ app.data.order.byTag[tag] = (app.data.order.byTag[tag]||[]).filter(x=>x!==id); if(app.data.order.byTag[tag].length===0) delete app.data.order.byTag[tag]; });
+  delete app.data.chapters[id]; save(); render(); }
+
+function upsertChapter(payload){ const isEdit=!!payload.id; const id=payload.id||uid(); const entry={ id, seriesId:payload.seriesId, title:payload.title||'', date:payload.date||'', link:payload.link||'', summary:payload.summary||'', images:payload.images||[], tags:(payload.tags||[]).map(t=>t.trim()).filter(Boolean), createdAt: payload.createdAt||Date.now() };
+  app.data.chapters[id]=entry;
+  // series order
+  const arr=app.data.order.bySeries[entry.seriesId]||[]; if(!arr.includes(id)) arr.push(id); app.data.order.bySeries[entry.seriesId]=arr;
+  // tag index
+  if(isEdit){ // remove old tag links first
+    (payload._oldTags||[]).forEach(tag=>{ app.data.order.byTag[tag] = (app.data.order.byTag[tag]||[]).filter(x=>x!==id); if(app.data.order.byTag[tag].length===0) delete app.data.order.byTag[tag]; });
+  }
+  entry.tags.forEach(tag=>{ const t=(app.data.order.byTag[tag]||[]); if(!t.includes(id)) t.push(id); app.data.order.byTag[tag]=t; });
+  save(); render(); }
+
+// ===== Editor (sheet) =====
+function openEditor(id){ app.editId=id||null; $('#sheetTitle').textContent = id? 'Редактировать главу' : 'Новая глава'; $('#deleteChapter').style.display = id? 'inline-flex' : 'none';
+  // fill select series
+  const sel=$('#fSeries'); sel.innerHTML=''; Object.values(app.data.series).forEach(s=>{ const o=document.createElement('option'); o.value=s.id; o.textContent=s.name; sel.appendChild(o); });
+  let c = id? app.data.chapters[id] : { seriesId:Object.keys(app.data.series)[0]||'', title:'', date:'', link:'', tags:[], summary:'', images:[] };
+  $('#fSeries').value = c.seriesId||''; $('#fTitle').value=c.title||''; $('#fDate').value=c.date||''; $('#fLink').value=c.link||''; $('#fTags').value=(c.tags||[]).join(', '); $('#fSummary').value=c.summary||''; $('#fImages').value=(c.images||[]).filter(x=>!x.startsWith('data:')).join(', ');
+  // reset drop
+  const dz=$('#drop'); dz.dataset.files='[]'; dz.textContent='Нажмите или перетащите сюда изображения (png/jpg/webp). Сохраняются локально (Base64).';
+  openSheet();
+}
+function openSheet(){ const sh=$('#sheet'); sh.classList.add('open'); sh.setAttribute('aria-hidden','false'); }
+function closeSheet(){ const sh=$('#sheet'); sh.classList.remove('open'); sh.setAttribute('aria-hidden','true'); app.editId=null; }
+
+function collectForm(){ const urls = $('#fImages').value.split(',').map(s=>s.trim()).filter(Boolean); const dropped = JSON.parse($('#drop').dataset.files||'[]');
+  const prevTags = (app.editId? (app.data.chapters[app.editId]?.tags||[]) : []);
+  return { id: app.editId, _oldTags: prevTags, seriesId: $('#fSeries').value, title: $('#fTitle').value.trim(), date: $('#fDate').value, link: $('#fLink').value.trim(), tags: $('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean), summary: $('#fSummary').value.trim(), images:[...dropped, ...urls] };
+}
+
+// ===== Utilities =====
+function fmtDate(v){ if(!v) return '—'; try{ const d=new Date(v); return d.toLocaleDateString(); }catch{return v} }
+function esc(s){ return (s||'').replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m])); }
+
+// ===== Import/Export =====
+function exportJSON(){ const dataStr = JSON.stringify(app.data,null,2); const blob=new Blob([dataStr],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='comics-notes-v2.json'; a.click(); URL.revokeObjectURL(a.href); }
+function importJSON(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>{ try{ const obj=JSON.parse(r.result); if(!obj.series||!obj.chapters) throw new Error('Неверный формат'); app.data=obj; save(); render(); res(); }catch(e){ rej(e);} }; r.onerror=rej; r.readAsText(file); }); }
+
+// ===== Events =====
+function bind(){ $('#themeBtn').onclick=()=>{ app.theme = (app.theme==='dark'?'light':'dark'); document.getElementById('app').setAttribute('data-theme', app.theme); localStorage.setItem('theme',app.theme); };
+  $('#newSeries').onclick=()=>{ const name=prompt('Название серии?'); if(name!==null){ addSeries(name); } };
+  $('#newChapter').onclick=()=>{ const hasSeries = Object.keys(app.data.series).length>0; if(!hasSeries){ alert('Сначала создайте серию'); return; } openEditor(); };
+  $('#closeSheet').onclick=closeSheet; $('#saveChapter').onclick=(e)=>{ e.preventDefault(); const p=collectForm(); if(!p.seriesId){ alert('Выберите серию'); return; } upsertChapter(p); closeSheet(); };
+  $('#deleteChapter').onclick=()=>{ if(app.editId && confirm('Удалить эту главу?')){ removeChapter(app.editId); closeSheet(); } };
+  $('#exportBtn').onclick=exportJSON; $('#importBtn').onclick=()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='application/json'; inp.onchange=async(e)=>{ const f=e.target.files?.[0]; if(!f) return; try{ await importJSON(f);}catch(err){ alert('Ошибка импорта: '+err.message);} }; inp.click(); };
+  $('#search').oninput=(e)=>{ app.filter=e.target.value; renderFeed(); };
+  // tabs
+  $$('.tab').forEach(t=> t.onclick=()=> openTab(t.dataset.tab) );
+  // dropzone
+  const dz=$('#drop'); const fp=$('#filePicker');
+  dz.addEventListener('click', ()=>fp.click());
+  ;['dragenter','dragover'].forEach(ev=> dz.addEventListener(ev, e=>{ e.preventDefault(); dz.style.borderColor='var(--acc)'; }));
+  ;['dragleave','drop'].forEach(ev=> dz.addEventListener(ev, e=>{ e.preventDefault(); dz.style.borderColor='var(--border)'; }));
+  dz.addEventListener('drop', async e=>{ const files=Array.from(e.dataTransfer.files||[]).filter(f=>/\.(png|jpe?g|webp)$/i.test(f.name)); if(files.length===0) return; dz.textContent='Загружаю '+files.length+' файл(ов)…'; const results=[]; for(const f of files){ results.push(await fileToDataURL(f)); } const prev=JSON.parse(dz.dataset.files||'[]'); dz.dataset.files=JSON.stringify([...prev,...results]); dz.innerHTML=results.map(()=>'<span class="badge">ГОТОВО</span>').join(' '); });
+  fp.addEventListener('change', async e=>{ const files=Array.from(e.target.files||[]).filter(f=>/\.(png|jpe?g|webp)$/i.test(f.name)); if(files.length===0) return; dz.textContent='Загружаю '+files.length+' файл(ов)…'; const results=[]; for(const f of files){ results.push(await fileToDataURL(f)); } const prev=JSON.parse(dz.dataset.files||'[]'); dz.dataset.files=JSON.stringify([...prev,...results]); dz.innerHTML=results.map(()=>'<span class="badge">ГОТОВО</span>').join(' '); fp.value=''; });
+}
+
+function openTab(tab){ app.tab=tab; $$('.tab').forEach(el=> el.classList.toggle('active', el.dataset.tab===tab)); $('#seriesView').style.display = (tab==='series')?'block':'none'; $('#tagsView').style.display=(tab==='tags')?'block':'none'; if(tab==='feed'){ $('#viewTitle').textContent='Лента'; } if(tab==='series'){ $('#viewTitle').textContent='Серии'; } if(tab==='tags'){ $('#viewTitle').textContent='Теги'; } }
+
+function fileToDataURL(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(file); }); }
+
+// ===== Init =====
+load(); ensureOrders(); bind(); render();
+</script>
+</body>
+</html>
